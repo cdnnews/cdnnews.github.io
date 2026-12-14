@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NewsCDN — Short Link Portal</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 28px;
+        box-sizing: border-box;
+      }
+      .brand { font-size: 13px; font-weight: 600; color: #ea580c; margin-bottom: 8px; }
+      h1 { font-size: 20px; margin: 0 0 10px; }
+      .desc { font-size: 14px; color: #475569; line-height: 1.6; margin: 0; }
+      .list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+      .list a {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #0f172a;
+        font-size: 14px;
+      }
+      .list a:hover { border-color: #ea580c; background: #fff7ed; }
+      .list span { font-family: monospace; font-size: 12px; color: #64748b; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">cdnnews.github.io</div>
+      <h1>NewsCDN</h1>
+      <p class="desc">Portal pengalihan tautan resmi <strong>cdnnews.github.io</strong>. Gunakan tautan pendek yang valid untuk langsung diarahkan ke halaman tujuan.</p>
+    </main>
+    <script>
+      (function () {
+        var PROJECT_ID = "gen-lang-client-0124081074";
+        var DATABASE_ID = "ai-studio-newscdnshortlink-35f70a82-1713-4a04-85fd-cff508cd10af";
+        var API_KEY = "AIzaSyAYByBj-tYNoBuAZQseEM9pGQOAoCKs8ck";
+        var CONFIGURED_HOST = "cdnnews.github.io";
+        var INLINE_LINKS = {};
+        var FALLBACK_URL = "https://asiafilm.org/4/8796685a7ba81bc75caa1606d8681caf";
+        var SHOW_DIRECTORY = false;
+        var TEMPLATE_ONLY = true;
+
+        function toBase64Url(text) {
+          var bytes = new TextEncoder().encode(text);
+          var binary = '';
+          for (var i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          return btoa(binary)
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/g, '')
+            .slice(0, 128);
+        }
+
+        function isSafeHttpUrl(url) {
+          return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+        }
+
+        function redirectToFallback() {
+          var configEndpoint =
+            'https://firestore.googleapis.com/v1/projects/' +
+            encodeURIComponent(PROJECT_ID) +
+            '/databases/' +
+            encodeURIComponent(DATABASE_ID) +
+            '/documents/publicConfig/site?key=' +
+            encodeURIComponent(API_KEY);
+
+          fetch(configEndpoint, { cache: 'no-store' })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (doc) {
+              var fields = (doc && doc.fields) || {};
+              var configured = fields.fallbackUrl ? fields.fallbackUrl.stringValue : '';
+              var target = isSafeHttpUrl(configured) ? configured.trim() : FALLBACK_URL;
+              if (isSafeHttpUrl(target)) {
+                window.location.replace(target);
+              }
+            })
+            .catch(function () {
+              if (isSafeHttpUrl(FALLBACK_URL)) {
+                window.location.replace(FALLBACK_URL);
+              }
+            });
+        }
+
+        var params = new URLSearchParams(window.location.search);
+        var querySlug = params.get('go') || params.get('s') || params.get('to') || '';
+        var hashSlug = (window.location.hash || '').replace(/^#\/?/, '');
+        var candidate = (querySlug || hashSlug).toLowerCase().replace(/^\/+|\/+$/g, '');
+
+        if (!candidate) {
+          if (!SHOW_DIRECTORY) {
+            redirectToFallback();
+          }
+          return;
+        }
+
+        var currentHost = String(window.location.hostname || '').toLowerCase() || CONFIGURED_HOST;
+        var docId = toBase64Url((currentHost ? currentHost + '/' : '') + candidate);
+        var endpoint =
+          'https://firestore.googleapis.com/v1/projects/' +
+          encodeURIComponent(PROJECT_ID) +
+          '/databases/' +
+          encodeURIComponent(DATABASE_ID) +
+          '/documents/redirects/' +
+          encodeURIComponent(docId) +
+          '?key=' +
+          encodeURIComponent(API_KEY);
+
+        fetch(endpoint, { cache: 'no-store' })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (doc) {
+            if (doc && doc.fields) {
+              var active = doc.fields.active ? doc.fields.active.booleanValue : false;
+              var targetUrl = doc.fields.targetUrl ? doc.fields.targetUrl.stringValue : '';
+              if (active === true && isSafeHttpUrl(targetUrl)) {
+                window.location.replace(targetUrl);
+                return true;
+              }
+              redirectToFallback();
+              return true;
+            }
+            if (TEMPLATE_ONLY) {
+              redirectToFallback();
+              return false;
+            }
+            if (INLINE_LINKS[candidate] && isSafeHttpUrl(INLINE_LINKS[candidate].url)) {
+              window.location.replace(INLINE_LINKS[candidate].url);
+              return true;
+            }
+            return fetch('/links.json', { cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (data) {
+                var entry = data && data.links && data.links[candidate];
+                if (entry && isSafeHttpUrl(entry.url) && entry.active !== false) {
+                  window.location.replace(entry.url);
+                  return true;
+                }
+                redirectToFallback();
+                return false;
+              });
+          })
+          .catch(function () {
+            if (INLINE_LINKS[candidate] && isSafeHttpUrl(INLINE_LINKS[candidate].url)) {
+              window.location.replace(INLINE_LINKS[candidate].url);
+            } else {
+              redirectToFallback();
+            }
+          });
+      })();
+    </script>
+  </body>
+</html>
