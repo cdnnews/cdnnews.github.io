@@ -1,7 +1,8 @@
-# Template Redirect Khusus untuk https://cdnnews.github.io
+# Template Redirect Instan (Cloudflare Workers + D1) untuk https://cdnnews.github.io
 
-Repository ini hanya berfungsi sebagai domain redirect ringan (tanpa aplikasi dashboard).
-Dashboard utama tetap berada di **https://newscdn.github.io**.
+Repository ini hanya berfungsi sebagai domain redirect ringan (tanpa dashboard, **0 kuota Firestore**).
+Semua short link dibaca langsung secara real-time dari Cloudflare Worker + D1:
+**`https://restless-lab-fe7e.ujanganusholeh.workers.dev`**
 
 ## Cara Pasang (Cukup 1 Kali)
 
@@ -11,4 +12,4 @@ Dashboard utama tetap berada di **https://newscdn.github.io**.
    - `index.html`
    - `.nojekyll`
 3. Aktifkan GitHub Pages di **Settings → Pages → Deploy from branch (main / root)**.
-4. Selesai! Semua short link untuk **cdnnews.github.io** yang dibuat/diubah di dashboard **https://newscdn.github.io** akan otomatis langsung berfungsi dan mengarah ke URL tujuan secara real-time.
+4. Selesai! Semua short link baru untuk **cdnnews.github.io** langsung aktif otomatis dalam **< 1 detik** tanpa perlu upload ulang.
